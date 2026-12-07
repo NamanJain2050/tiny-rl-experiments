@@ -1,0 +1,975 @@
+# Output of: uv run vf-run even-odd --help
+# verifiers 0.5.0, captured 7 Dec 2026
+
+usage: uv run vf-run [<taskset-id>] [--env.id <id>] [-m <model>] [-n <tasks>] [-r <rollouts>] [options] [@ file.toml]
+usage: vf-run [-h] [@ FILE] [OPTIONS]
+
+╭─ options ────────────────────────────────────────────────────────────────────╮
+│ -h, --help                     show this help message and exit               │
+│ -m, --model STR                default: deepseek/deepseek-v4-flash           │
+│ -r, --num-rollouts INT         Episodes per task. (default: 1)               │
+│ -c, --max-concurrent INT|None  Episodes in flight at once, `None` for no     │
+│                                limit. (default: 128)                         │
+│ -o, --output-dir PATH          The run writes `configs/` and `traces.jsonl`  │
+│                                to `output_dir / run.dir`. (default: outputs) │
+│ -v, --verbose {True,False}     default: False                                │
+│ --dry-run {True,False}         Resolve and validate the config, write it to  │
+│                                the run directory, and exit. (default: False) │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env: The environment — which env, its seed taskset, each agent, its knobs. ─╮
+│ Narrowed to the selected env's config class by the env id, else the          │
+│ taskset id.                                                                  │
+│ --env.max-concurrent-agents INT|None  How many of ONE episode's agent runs   │
+│                                       may be active at once (None = no       │
+│                                       limit). One at a time by default, so   │
+│                                       the bound above — `--max-concurrent`   │
+│                                       episodes, a dispatched training        │
+│                                       episode — is also one live agent run,  │
+│                                       whatever `run()` fans out to           │
+│                                       internally. Raise it where per-episode │
+│                                       latency matters and the multiplication │
+│                                       is wanted:                             │
+│                                       `--env.max-concurrent-agents None`     │
+│                                       plays an episode's `best-of-n`         │
+│                                       attempts together, so `-c` episodes    │
+│                                       carry `-c * n` live runs. (default: 1) │
+│ --env.id STR                          Which `Env` runs. Empty = the          │
+│                                       taskset's own, else `SingleAgentEnv`;  │
+│                                       set to pair a reusable env with any    │
+│                                       taskset (an explicit id wins over the  │
+│                                       bundled). (default: )                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.taskset: The seed taskset — the rows every rollout starts from ─────────╮
+│ (`--env.taskset.id`).                                                        │
+│ --env.taskset.system-prompt PATH|None  File whose text overrides each task's │
+│                                        `TaskData.system_prompt` on           │
+│                                        iteration. (default: None)            │
+│ --env.taskset.id STR                   Installed taskset package, set with   │
+│                                        `--env.taskset.id` (or the positional │
+│                                        `vf-run <taskset-id>`). (default: )   │
+│ --env.taskset.num-tasks INT            default: 100                          │
+│ --env.taskset.seed INT                 default: 0                            │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.taskset.task: Config passed to each task, under ────────────────────────╮
+│ `--env.taskset.task.*`.                                                      │
+│ --env.taskset.task.judges [ [...]]                            Judge plugins  │
+│                                                               run after task │
+│                                                               rewards, set   │
+│                                                               through        │
+│                                                               `--env.taskset │
+│                                                               .task.judges`. │
+│                                                               (default: [])  │
+│ --env.taskset.task.stops dict[STR, {fn, priority, skip_scoring}]             │
+│                                                               Typed          │
+│                                                               `Request`,     │
+│                                                               `Response`, or │
+│                                                               `Trace` stop   │
+│                                                               predicates     │
+│                                                               plugged by     │
+│                                                               name and       │
+│                                                               merged with    │
+│                                                               the task's     │
+│                                                               `@vf.stop`     │
+│                                                               methods (a     │
+│                                                               plugged        │
+│                                                               function       │
+│                                                               replaces a     │
+│                                                               decorated one  │
+│                                                               with the same  │
+│                                                               name).         │
+│                                                               (default: {})  │
+│ --env.taskset.task.metrics dict[STR, {fn, priority}]          Metrics        │
+│                                                               `(task, trace, │
+│                                                               runtime) ->    │
+│                                                               float` plugged │
+│                                                               by name,       │
+│                                                               merged with    │
+│                                                               the task's     │
+│                                                               `@vf.metric`   │
+│                                                               methods.       │
+│                                                               (default: {})  │
+│ --env.taskset.task.rewards dict[STR, {fn, priority, weight}]  Weighted       │
+│                                                               rewards        │
+│                                                               `(task, trace, │
+│                                                               runtime) ->    │
+│                                                               float` plugged │
+│                                                               by name,       │
+│                                                               merged with    │
+│                                                               the task's     │
+│                                                               `@vf.reward`   │
+│                                                               methods.       │
+│                                                               (default: {})  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.taskset.task.stops[*]: Typed `Request`, `Response`, or `Trace` stop ────╮
+│ predicates plugged by name and merged with the task's `@vf.stop` methods     │
+│ (a plugged function replaces a decorated one with the same name). (dict      │
+│ value, via @ file or JSON)                                                   │
+│ --env.taskset.task.stops[*].fn STR|None                      Import path to  │
+│                                                              the function:   │
+│                                                              `pkg.module:fun │
+│                                                              ction` or       │
+│                                                              `path/to/file.p │
+│                                                              y:function`.    │
+│                                                              Unset keeps the │
+│                                                              task's          │
+│                                                              decorated       │
+│                                                              method with the │
+│                                                              entry's name    │
+│                                                              and only        │
+│                                                              overrides its   │
+│                                                              metadata        │
+│                                                              (priority,      │
+│                                                              weight,         │
+│                                                              skip_scoring).  │
+│                                                              (default: None) │
+│ --env.taskset.task.stops[*].priority INT|None                Execution       │
+│                                                              order, like the │
+│                                                              decorator's —   │
+│                                                              higher runs     │
+│                                                              first, ties     │
+│                                                              break by name.  │
+│                                                              Unset keeps the │
+│                                                              replaced        │
+│                                                              method's        │
+│                                                              priority (0 for │
+│                                                              a fresh         │
+│                                                              function).      │
+│                                                              (default: None) │
+│ --env.taskset.task.stops[*].skip-scoring FLOAT|{True,False}  Skip task       │
+│                                                              scoring for a   │
+│                                                              trace this stop │
+│                                                              ends: it keeps  │
+│                                                              no task         │
+│                                                              rewards. A      │
+│                                                              number instead  │
+│                                                              of `true` also  │
+│                                                              records it as a │
+│                                                              fixed reward    │
+│                                                              named after the │
+│                                                              stop. Unset     │
+│                                                              keeps the       │
+│                                                              replaced        │
+│                                                              method's        │
+│                                                              setting (false  │
+│                                                              for a fresh     │
+│                                                              function).      │
+│                                                              (default: None) │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.taskset.task.metrics[*]: Metrics `(task, trace, runtime) -> float` ─────╮
+│ plugged by name, merged with the task's `@vf.metric` methods. (dict value,   │
+│ via @ file or JSON)                                                          │
+│ --env.taskset.task.metrics[*].fn STR|None        Import path to the          │
+│                                                  function:                   │
+│                                                  `pkg.module:function` or    │
+│                                                  `path/to/file.py:function`. │
+│                                                  Unset keeps the task's      │
+│                                                  decorated method with the   │
+│                                                  entry's name and only       │
+│                                                  overrides its metadata      │
+│                                                  (priority, weight,          │
+│                                                  skip_scoring). (default:    │
+│                                                  None)                       │
+│ --env.taskset.task.metrics[*].priority INT|None  Execution order, like the   │
+│                                                  decorator's — higher runs   │
+│                                                  first, ties break by name.  │
+│                                                  Unset keeps the replaced    │
+│                                                  method's priority (0 for a  │
+│                                                  fresh function). (default:  │
+│                                                  None)                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.taskset.task.rewards[*]: Weighted rewards `(task, trace, runtime) -> ───╮
+│ float` plugged by name, merged with the task's `@vf.reward` methods. (dict   │
+│ value, via @ file or JSON)                                                   │
+│ --env.taskset.task.rewards[*].fn STR|None        Import path to the          │
+│                                                  function:                   │
+│                                                  `pkg.module:function` or    │
+│                                                  `path/to/file.py:function`. │
+│                                                  Unset keeps the task's      │
+│                                                  decorated method with the   │
+│                                                  entry's name and only       │
+│                                                  overrides its metadata      │
+│                                                  (priority, weight,          │
+│                                                  skip_scoring). (default:    │
+│                                                  None)                       │
+│ --env.taskset.task.rewards[*].priority INT|None  Execution order, like the   │
+│                                                  decorator's — higher runs   │
+│                                                  first, ties break by name.  │
+│                                                  Unset keeps the replaced    │
+│                                                  method's priority (0 for a  │
+│                                                  fresh function). (default:  │
+│                                                  None)                       │
+│ --env.taskset.task.rewards[*].weight FLOAT|None  Unset keeps the replaced    │
+│                                                  method's weight (1.0 for a  │
+│                                                  fresh function). (default:  │
+│                                                  None)                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.timeout: Wall-clock timeouts for the env's own `run()`/`finalize()` ────╮
+│ hooks, in seconds                                                            │
+│ --env.timeout.episode FLOAT|None   default: None                             │
+│ --env.timeout.finalize FLOAT|None  default: None                             │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.retries: Whole-EPISODE retries — the coarse fallback for faults no ─────╮
+│ agent owns; a retried episode reruns whole (a half-played sibling context    │
+│ isn't reproducible).                                                         │
+│ --env.retries.max-retries INT  Default budget for errors that match no rule. │
+│                                Matching rules override it. (default: 0)      │
+│ --env.retries.rules list[{type, status_code, message, max_retries}]          │
+│                                Ordered overrides; a matching rule may enable │
+│                                retries or deny them with zero. (default: []) │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.retries.rules[*]: Ordered overrides; a matching rule may enable ────────╮
+│ retries or deny them with zero. (list item, via @ file or JSON)              │
+│ --env.retries.rules[*].type STR|None     Exact recorded exception class      │
+│                                          name, e.g. ``ProviderError``.       │
+│                                          (default: None)                     │
+│ --env.retries.rules[*].status-code [INT|{1xx,2xx,3xx,4xx,5xx} [...]]|None    │
+│                                          Match any listed HTTP status or     │
+│                                          status class; absent status never   │
+│                                          matches. (default: None)            │
+│ --env.retries.rules[*].message STR|None  Regex search of the error message;  │
+│                                          plain text matches a substring.     │
+│                                          (default: None)                     │
+│ --env.retries.rules[*].max-retries INT   Required retry budget across the    │
+│                                          run. Explicit zero excludes         │
+│                                          matching errors. (required)         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.interception variant: InterceptionServerConfig ─────────────────────────╮
+│ --env.interception.type {server}  default: server                            │
+│ --env.interception.tunnel |       How remote consumers reach the server:     │
+│                                   `prime` (a framework-minted prime_tunnel)  │
+│                                   or `custom` (a pre-started tunnel /        │
+│                                   reverse proxy / direct bind you provide).  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.interception variant: StaticInterceptionPoolConfig ─────────────────────╮
+│ --env.interception.type {static}                 default: static             │
+│ --env.interception.servers list[{type, tunnel}]  One entry per server, each  │
+│                                                  with its own `tunnel`       │
+│                                                  choice. (required)          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.interception variant: ElasticInterceptionPoolConfig ────────────────────╮
+│ --env.interception.type {elastic}  default: elastic                          │
+│ --env.interception.multiplex INT   Rollouts that share one interception      │
+│                                    server (and tunnel). N concurrent         │
+│                                    rollouts use ~N/multiplex servers +       │
+│                                    tunnels instead of one each — key past    │
+│                                    the per-token tunnel cap. 1 = a server (+ │
+│                                    tunnel) per rollout. (default: 32)        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent: The one seat — the policy under evaluation/training; pin ────────╮
+│ `--env.agent.harness.*` or `--env.agent.runtime.*` to choose its program     │
+│ or runtime.                                                                  │
+│ --env.agent.harness |None                The agent's program (None = the     │
+│                                          taskset's default harness).         │
+│                                          (default: None)                     │
+│ --env.agent.model STR|None               Model id (None = the run's model,   │
+│                                          i.e. the policy under               │
+│                                          evaluation/training). (default:     │
+│                                          None)                               │
+│ --env.agent.client ||None                Endpoint override (None = the run's │
+│                                          client, with the run's sampling).   │
+│                                          (default: None)                     │
+│ --env.agent.max-turns INT|None           Max model turns per run (None = no  │
+│                                          limit). (default: None)             │
+│ --env.agent.max-input-tokens INT|None    Max input tokens per run (None = no │
+│                                          limit). (default: None)             │
+│ --env.agent.max-output-tokens INT|None   Max output tokens per run (None =   │
+│                                          no limit). (default: None)          │
+│ --env.agent.max-total-tokens INT|None    Max total tokens per run (None = no │
+│                                          limit). (default: None)             │
+│ --env.agent.max-turn-tokens INT|None     Max output tokens per model         │
+│                                          response (None = no limit). Caps    │
+│                                          the sampling `max_tokens` the       │
+│                                          framework sets on every request,    │
+│                                          whatever the harness asks for, and  │
+│                                          stops the run once a response hits  │
+│                                          it. `sampling.max_tokens` alone     │
+│                                          caps each response without stopping │
+│                                          the run. (default: None)            │
+│ --env.agent.network-notice {True,False}  Include the runtime's network       │
+│                                          restrictions in the agent's prompt. │
+│                                          (default: True)                     │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.runtime variant: SubprocessConfig ────────────────────────────────╮
+│ --env.agent.runtime.type {subprocess}  default: subprocess                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.runtime variant: DockerConfig ────────────────────────────────────╮
+│ --env.agent.runtime.allow [STR [...]]                      Destinations      │
+│                                                            allowed during    │
+│                                                            execution; `*` is │
+│                                                            unrestricted and  │
+│                                                            `[]` is           │
+│                                                            framework-only.   │
+│                                                            (default: ['*'])  │
+│ --env.agent.runtime.block [STR [...]]                      Denied            │
+│                                                            destinations;     │
+│                                                            bare domains      │
+│                                                            include           │
+│                                                            subdomains, `*.`  │
+│                                                            excludes the base │
+│                                                            domain, and any   │
+│                                                            `*` makes the     │
+│                                                            policy            │
+│                                                            framework-only.   │
+│                                                            (default: [])     │
+│ --env.agent.runtime.type {docker}                          default: docker   │
+│ --env.agent.runtime.image STR                              default:          │
+│                                                            python:3.11-slim  │
+│ --env.agent.runtime.workdir STR|None                       Working directory │
+│                                                            override; None    │
+│                                                            uses the task's   │
+│                                                            workdir, the      │
+│                                                            image's WORKDIR,  │
+│                                                            or /app.          │
+│                                                            (default: None)   │
+│ --env.agent.runtime.cpu FLOAT|None                         Pin the container │
+│                                                            to this many CPU  │
+│                                                            cores. None =     │
+│                                                            unlimited.        │
+│                                                            (default: None)   │
+│ --env.agent.runtime.memory FLOAT|None                      Hard memory limit │
+│                                                            in GB. None =     │
+│                                                            unlimited.        │
+│                                                            (default: None)   │
+│ --env.agent.runtime.gpu STR|None                           GPU spec, e.g.    │
+│                                                            "A100" or "2".    │
+│                                                            Docker exposes    │
+│                                                            that many GPUs    │
+│                                                            (needs the nvidia │
+│                                                            container         │
+│                                                            toolkit) and      │
+│                                                            checks requested  │
+│                                                            types with        │
+│                                                            nvidia-smi. None  │
+│                                                            = none. (default: │
+│                                                            None)             │
+│ --env.agent.runtime.disk FLOAT|None                        Advisory disk     │
+│                                                            request in GB.    │
+│                                                            Docker has no     │
+│                                                            portable          │
+│                                                            per-container     │
+│                                                            size limit, so    │
+│                                                            this is accepted  │
+│                                                            (so a task can    │
+│                                                            declare it        │
+│                                                            without a         │
+│                                                            warning) but not  │
+│                                                            enforced.         │
+│                                                            (default: None)   │
+│ --env.agent.runtime.mounts dict[STR, {source, read_only}]  Guest paths       │
+│                                                            mapped to host    │
+│                                                            paths, attached   │
+│                                                            before task       │
+│                                                            setup. Read-only  │
+│                                                            mounts include    │
+│                                                            submounts and     │
+│                                                            require Docker    │
+│                                                            Engine/CLI >=25.0 │
+│                                                            and Linux >=5.12  │
+│                                                            on the daemon.    │
+│                                                            Artifact roots    │
+│                                                            must stay outside │
+│                                                            mounts. Mount     │
+│                                                            paths cannot      │
+│                                                            traverse symlinks │
+│                                                            or be moved.      │
+│                                                            Compose is        │
+│                                                            unsupported.      │
+│                                                            (default: {})     │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.runtime variant: PrimeConfig ─────────────────────────────────────╮
+│ --env.agent.runtime.allow [STR [...]]                    Destinations        │
+│                                                          allowed during      │
+│                                                          execution; `*` is   │
+│                                                          unrestricted and    │
+│                                                          `[]` is             │
+│                                                          framework-only.     │
+│                                                          (default: ['*'])    │
+│ --env.agent.runtime.block [STR [...]]                    Denied              │
+│                                                          destinations; bare  │
+│                                                          domains include     │
+│                                                          subdomains, `*.`    │
+│                                                          excludes the base   │
+│                                                          domain, and any `*` │
+│                                                          makes the policy    │
+│                                                          framework-only.     │
+│                                                          (default: [])       │
+│ --env.agent.runtime.type {prime}                         default: prime      │
+│ --env.agent.runtime.image STR                            Docker image to     │
+│                                                          run. Any pullable   │
+│                                                          ref works: on the   │
+│                                                          first use of an     │
+│                                                          image, the platform │
+│                                                          auto-builds the VM  │
+│                                                          image that the      │
+│                                                          sandbox needs from  │
+│                                                          it (~10 minutes)    │
+│                                                          and caches the      │
+│                                                          result, so later    │
+│                                                          sandboxes on the    │
+│                                                          same ref start in   │
+│                                                          seconds. (default:  │
+│                                                          python:3.11-slim)   │
+│ --env.agent.runtime.workdir STR|None                     Working directory   │
+│                                                          override; None uses │
+│                                                          the task's workdir, │
+│                                                          or /app. (default:  │
+│                                                          None)               │
+│ --env.agent.runtime.region STR|None                      Region to provision │
+│                                                          in (None =          │
+│                                                          provider-chosen).   │
+│                                                          (default: None)     │
+│ --env.agent.runtime.labels [STR [...]]                   Labels attached to  │
+│                                                          the sandbox,        │
+│                                                          extending any       │
+│                                                          process-wide base   │
+│                                                          labels (see         │
+│                                                          ``set_base_sandbox_ │
+│                                                          labels``).          │
+│                                                          (default: [])       │
+│ --env.agent.runtime.cpu FLOAT                            CPU cores.          │
+│                                                          (default: 1.0)      │
+│ --env.agent.runtime.memory FLOAT                         Memory in GB.       │
+│                                                          (default: 2.0)      │
+│ --env.agent.runtime.gpu STR|None                         GPU spec, e.g.      │
+│                                                          "A100" or "A100:2"  │
+│                                                          (a bare count =     │
+│                                                          provider-chosen     │
+│                                                          type). (default:    │
+│                                                          None)               │
+│ --env.agent.runtime.disk FLOAT                           Disk in GB. Unused  │
+│                                                          with                │
+│                                                          ``checkpoint``: a   │
+│                                                          sandbox keeps its   │
+│                                                          checkpoint's disk.  │
+│                                                          (default: 5.0)      │
+│ --env.agent.runtime.checkpoint STR|None                  A DURABLE           │
+│                                                          filesystem          │
+│                                                          checkpoint to start │
+│                                                          from instead of     │
+│                                                          ``image`` (see the  │
+│                                                          SDK's               │
+│                                                          ``checkpoint`` and  │
+│                                                          ``wait_for_checkpoi │
+│                                                          nt``). (default:    │
+│                                                          None)               │
+│ --env.agent.runtime.restore-memory {True,False}          With                │
+│                                                          ``checkpoint``:     │
+│                                                          continue the        │
+│                                                          processes of the    │
+│                                                          paused sandbox that │
+│                                                          the checkpoint      │
+│                                                          holds the memory    │
+│                                                          of, instead of      │
+│                                                          booting from its    │
+│                                                          disk. (default:     │
+│                                                          False)              │
+│ --env.agent.runtime.idle-timeout FLOAT|None              Seconds of          │
+│                                                          inactivity before   │
+│                                                          the sandbox         │
+│                                                          self-deletes (None  │
+│                                                          disables).          │
+│                                                          (default: 3600)     │
+│ --env.agent.runtime.creates-per-min INT|None             Pace sandbox        │
+│                                                          creation to this    │
+│                                                          many per minute,    │
+│                                                          enforced run-wide   │
+│                                                          across every        │
+│                                                          process of the run  │
+│                                                          (None/<= 0 disables │
+│                                                          it). (Tunnel        │
+│                                                          creation is limited │
+│                                                          separately — see    │
+│                                                          interception.tunnel │
+│                                                          .prime.tunnel_limit │
+│                                                          er.) (default:      │
+│                                                          None)               │
+│ --env.agent.runtime.snapshots-per-min INT|None           Pace memory         │
+│                                                          snapshots (a pause  │
+│                                                          and a resume each)  │
+│                                                          to this many per    │
+│                                                          minute, run-wide    │
+│                                                          like                │
+│                                                          ``creates_per_min`` │
+│                                                          (None/<= 0 disables │
+│                                                          it). An owner that  │
+│                                                          saves every running │
+│                                                          rollout at once     │
+│                                                          (`save_all`) then   │
+│                                                          spreads its pauses  │
+│                                                          out. (default:      │
+│                                                          None)               │
+│ --env.agent.runtime.mounts dict[STR, {name, read_only}]  Guest paths mapped  │
+│                                                          to Prime volumes,   │
+│                                                          created if missing  │
+│                                                          before the VM. Each │
+│                                                          VM sees the volume  │
+│                                                          head at creation;   │
+│                                                          writes stay private │
+│                                                          until the SDK's     │
+│                                                          `client.volumes.pub │
+│                                                          lish(sandbox_id,    │
+│                                                          name)` finishes,    │
+│                                                          before the VM       │
+│                                                          stops. Verifiers    │
+│                                                          never publishes or  │
+│                                                          deletes volumes.    │
+│                                                          Artifact roots must │
+│                                                          stay outside        │
+│                                                          mounts; mount paths │
+│                                                          cannot traverse     │
+│                                                          symlinks or be      │
+│                                                          moved. Compose is   │
+│                                                          unsupported.        │
+│                                                          (default: {})       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.runtime variant: CustomRuntimeConfig ─────────────────────────────╮
+│ --env.agent.runtime.type {custom}    default: custom                         │
+│ --env.agent.runtime.import-path STR  Dotted path to a `RuntimeBackend`       │
+│                                      subclass, e.g.                          │
+│                                      `my_package.runtime.MyBackend`.         │
+│                                      (required)                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring: Scoring overrides; unset fields inherit the task’s ──────╮
+│ scoring defaults.                                                            │
+│ --env.agent.scoring.mode {shared,isolated}  Score in the workspace or        │
+│                                             restore into a fresh runtime.    │
+│                                             (default: shared)                │
+│ --env.agent.scoring.runtime ||||None        Fresh verifier                   │
+│                                             provider/configuration. None     │
+│                                             uses the agent's provider        │
+│                                             policy. (default: None)          │
+│ --env.agent.scoring.env DICT|None           Scoring-only variables, merged   │
+│                                             over task defaults and resolved  │
+│                                             at scoring time. (default: None) │
+│ --env.agent.scoring.skip DICT               Skip task scoring for these      │
+│                                             reasons and record the value as  │
+│                                             a fixed reward named after the   │
+│                                             reason. `truncated` matches      │
+│                                             `Trace.is_truncated`, `timeout`  │
+│                                             a stage deadline that expired    │
+│                                             before scoring                   │
+│                                             (`Trace.is_timeout`). A          │
+│                                             framework limit's stop condition │
+│                                             (`max_turn_tokens`, `max_turns`, │
+│                                             ...) matches only a trace that   │
+│                                             limit stopped, and wins over     │
+│                                             `truncated`. A format violation  │
+│                                             is never scored, so              │
+│                                             `format_violation` only sets its │
+│                                             reward. A reason left out is     │
+│                                             scored as usual, or, for a       │
+│                                             format violation, keeps no       │
+│                                             rewards. (default: {})           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring.judge: Route a packaged grader's inference through the ───╮
+│ host; None leaves it unmanaged. (optional, default: None)                    │
+│ --env.agent.scoring.judge.base-url STR           default:                    │
+│                                                  https://api.pinference.ai/a │
+│                                                  pi/v1                       │
+│ --env.agent.scoring.judge.api-key-var STR        default: PRIME_API_KEY      │
+│ --env.agent.scoring.judge.headers DICT           Extra HTTP headers sent on  │
+│                                                  every request. (default:    │
+│                                                  {})                         │
+│ --env.agent.scoring.judge.headers-from-env DICT  Header names mapped to      │
+│                                                  environment variables,      │
+│                                                  resolved when building a    │
+│                                                  client. Set environment     │
+│                                                  values override static      │
+│                                                  headers. (default: {})      │
+│ --env.agent.scoring.judge.model STR|None         Override the grader's       │
+│                                                  model; None preserves each  │
+│                                                  request's model. (default:  │
+│                                                  None)                       │
+│ --env.agent.scoring.judge.env DICT               Grader environment names    │
+│                                                  mapped to the temporary     │
+│                                                  endpoint or session token.  │
+│                                                  (default:                   │
+│                                                  {'OPENAI_BASE_URL':         │
+│                                                  'base_url',                 │
+│                                                  'OPENAI_API_BASE':          │
+│                                                  'base_url',                 │
+│                                                  'OPENAI_API_KEY':           │
+│                                                  'api_key'})                 │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring.judge.timeout: Timeouts (in seconds) for each phase of ───╮
+│ an HTTP request to the endpoint; `None`                                      │
+│ --env.agent.scoring.judge.timeout.connect FLOAT|None  Time to establish a    │
+│                                                       connection, so an      │
+│                                                       unreachable endpoint   │
+│                                                       still fails fast.      │
+│                                                       (default: 30.0)        │
+│ --env.agent.scoring.judge.timeout.read FLOAT|None     Time between received  │
+│                                                       bytes. Unbounded by    │
+│                                                       default: agentic       │
+│                                                       completions are slow   │
+│                                                       and the rollout        │
+│                                                       timeout is the real    │
+│                                                       backstop. (default:    │
+│                                                       None)                  │
+│ --env.agent.scoring.judge.timeout.write FLOAT|None    Time between sent      │
+│                                                       bytes. (default: None) │
+│ --env.agent.scoring.judge.timeout.pool FLOAT|None     Time to acquire a      │
+│                                                       connection from the    │
+│                                                       pool. (default: None)  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring.judge.sampling: Explicit settings override the grader's ──╮
+│ request, including provider parameters.                                      │
+│ --env.agent.scoring.judge.sampling.temperature FLOAT|None     default: None  │
+│ --env.agent.scoring.judge.sampling.top-p FLOAT|None           default: None  │
+│ --env.agent.scoring.judge.sampling.reasoning-effort STR|None  default: None  │
+│ --env.agent.scoring.judge.sampling.max-tokens INT|None        default: None  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring.retries: Retry rules for fresh isolated scoring ──────────╮
+│ attempts; shared scoring is not retried.                                     │
+│ --env.agent.scoring.retries.max-retries INT  Default budget for errors that  │
+│                                              match no rule. Matching rules   │
+│                                              override it. (default: 0)       │
+│ --env.agent.scoring.retries.rules list[{type, status_code, message,          │
+│ max_retries}]                                                                │
+│                                              Ordered overrides; a matching   │
+│                                              rule may enable retries or deny │
+│                                              them with zero. (default: [])   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring.retries.rules[*]: Ordered overrides; a matching rule may ─╮
+│ enable retries or deny them with zero. (list item, via @ file or JSON)       │
+│ --env.agent.scoring.retries.rules[*].type STR|None     Exact recorded        │
+│                                                        exception class name, │
+│                                                        e.g.                  │
+│                                                        ``ProviderError``.    │
+│                                                        (default: None)       │
+│ --env.agent.scoring.retries.rules[*].status-code [INT|{1xx,2xx,3xx,4xx,5xx}  │
+│ [...]]|None                                                                  │
+│                                                        Match any listed HTTP │
+│                                                        status or status      │
+│                                                        class; absent status  │
+│                                                        never matches.        │
+│                                                        (default: None)       │
+│ --env.agent.scoring.retries.rules[*].message STR|None  Regex search of the   │
+│                                                        error message; plain  │
+│                                                        text matches a        │
+│                                                        substring. (default:  │
+│                                                        None)                 │
+│ --env.agent.scoring.retries.rules[*].max-retries INT   Required retry budget │
+│                                                        across the run.       │
+│                                                        Explicit zero         │
+│                                                        excludes matching     │
+│                                                        errors. (required)    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.scoring.network: The task's network policy while scoring runs, ───╮
+│ in place of `TaskData.network` and combined with the runtime's own rules     │
+│ the same way. None keeps the default: isolated scoring runs under            │
+│ `TaskData.network`, shared scoring keeps the agent phase's network, and      │
+│ Harbor's shared grading lifts the policy. (optional, default: None)          │
+│ --env.agent.scoring.network.allow [STR [...]]  Destinations allowed during   │
+│                                                execution; `*` is             │
+│                                                unrestricted and `[]` is      │
+│                                                framework-only. (default:     │
+│                                                ['*'])                        │
+│ --env.agent.scoring.network.block [STR [...]]  Denied destinations; bare     │
+│                                                domains include subdomains,   │
+│                                                `*.` excludes the base        │
+│                                                domain, and any `*` makes the │
+│                                                policy framework-only.        │
+│                                                (default: [])                 │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.deployment: Workspace and service placement, including trust for ─╮
+│ local Compose tasks.                                                         │
+│ --env.agent.deployment.mode {colocated}            Harness and tools share   │
+│                                                    the workspace. (default:  │
+│                                                    colocated)                │
+│ --env.agent.deployment.trust-compose {True,False}  Permit task-authored      │
+│                                                    Compose privileges and    │
+│                                                    bind mounts on local      │
+│                                                    Docker. (default: False)  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.sampling: Sampling values merged onto the run's sampling. A seat ─╮
+│ with its own `client` does not inherit the run's sampling: it uses only      │
+│ these values. (optional, default: None)                                      │
+│ --env.agent.sampling.temperature FLOAT|None     default: None                │
+│ --env.agent.sampling.top-p FLOAT|None           default: None                │
+│ --env.agent.sampling.reasoning-effort STR|None  default: None                │
+│ --env.agent.sampling.max-tokens INT|None        default: None                │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.timeout: Timeout (in seconds) for different phases of an agent's ─╮
+│ run. Each unset                                                              │
+│ --env.agent.timeout.setup FLOAT|None     Timeout (in seconds) for            │
+│                                          task/harness setup through session  │
+│                                          preparation. (default: None)        │
+│ --env.agent.timeout.rollout FLOAT|None   Timeout (in seconds) for the        │
+│                                          agent's solve attempt. (default:    │
+│                                          None)                               │
+│ --env.agent.timeout.finalize FLOAT|None  Timeout (in seconds) for the task + │
+│                                          harness finalize hooks. (default:   │
+│                                          None)                               │
+│ --env.agent.timeout.scoring FLOAT|None   Combined budget (in seconds) for    │
+│                                          harness metrics and task scoring,   │
+│                                          including isolated verifier setup   │
+│                                          and retries. Finalization has its   │
+│                                          own budget. (default: None)         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.retries: Ordered rules for retries at the owning config’s ────────╮
+│ execution boundary.                                                          │
+│ --env.agent.retries.max-retries INT  Default budget for errors that match no │
+│                                      rule. Matching rules override it.       │
+│                                      (default: 0)                            │
+│ --env.agent.retries.rules list[{type, status_code, message, max_retries}]    │
+│                                      Ordered overrides; a matching rule may  │
+│                                      enable retries or deny them with zero.  │
+│                                      (default: [])                           │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.retries.rules[*]: Ordered overrides; a matching rule may enable ──╮
+│ retries or deny them with zero. (list item, via @ file or JSON)              │
+│ --env.agent.retries.rules[*].type STR|None     Exact recorded exception      │
+│                                                class name, e.g.              │
+│                                                ``ProviderError``. (default:  │
+│                                                None)                         │
+│ --env.agent.retries.rules[*].status-code [INT|{1xx,2xx,3xx,4xx,5xx}          │
+│ [...]]|None                                                                  │
+│                                                Match any listed HTTP status  │
+│                                                or status class; absent       │
+│                                                status never matches.         │
+│                                                (default: None)               │
+│ --env.agent.retries.rules[*].message STR|None  Regex search of the error     │
+│                                                message; plain text matches a │
+│                                                substring. (default: None)    │
+│ --env.agent.retries.rules[*].max-retries INT   Required retry budget across  │
+│                                                the run. Explicit zero        │
+│                                                excludes matching errors.     │
+│                                                (required)                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ env.agent.checkpoint: Rollout checkpointing, on by default: the rollout ────╮
+│ can be snapshotted, so its owner can save it and a retry restores its        │
+│ newest snapshot instead of starting over (see `RolloutCheckpointConfig`).    │
+│ None turns it off. (optional, default: None)                                 │
+│ --env.agent.checkpoint.interval FLOAT|None  Seconds between memory snapshots │
+│                                             during execution. A held owner   │
+│                                             save can adopt a rollout         │
+│                                             snapshot younger than this       │
+│                                             interval. (default: None)        │
+│ --env.agent.checkpoint.keep {last}|INT      Snapshots kept while the rollout │
+│                                             runs: the newest (`"last"`), or  │
+│                                             every k-th plus the newest (`k`; │
+│                                             1 keeps every one). A failed     │
+│                                             restore falls back to an older   │
+│                                             kept one. (default: last)        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ run options ────────────────────────────────────────────────────────────────╮
+│ --run.name STR|None  Run name. Auto-generated as                             │
+│                      `<env>--<model>--<harness>--<short-id>` when unset.     │
+│                      (default: None)                                         │
+│ --run.dir STR|None   Run directory name — the run writes to `output_dir /    │
+│                      dir`. Defaults to `run.name`; set it only when the      │
+│                      directory should differ from the display name.          │
+│                      (default: None)                                         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ client variant: EvalClientConfig ───────────────────────────────────────────╮
+│ --client.base-url STR                            default:                    │
+│                                                  https://api.pinference.ai/a │
+│                                                  pi/v1                       │
+│ --client.api-key-var STR                         default: PRIME_API_KEY      │
+│ --client.headers DICT                            Extra HTTP headers sent on  │
+│                                                  every request. (default:    │
+│                                                  {})                         │
+│ --client.headers-from-env DICT                   Header names mapped to      │
+│                                                  environment variables,      │
+│                                                  resolved when building a    │
+│                                                  client. Set environment     │
+│                                                  values override static      │
+│                                                  headers. (default: {})      │
+│ --client.timeout                                                             │
+│ --client.type {eval}                             default: eval               │
+│ --client.cache-retention {none,short,long}|None  Anthropic prompt-cache      │
+│                                                  lifetime. ``None`` follows  │
+│                                                  ``PI_CACHE_RETENTION``      │
+│                                                  (short by default);         │
+│                                                  ``long`` emits ``ttl:       │
+│                                                  "1h"``; ``none`` disables   │
+│                                                  markers. (default: None)    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ client variant: TrainClientConfig ──────────────────────────────────────────╮
+│ --client.base-url STR                                      default:          │
+│                                                            https://api.pinfe │
+│                                                            rence.ai/api/v1   │
+│ --client.api-key-var STR                                   default:          │
+│                                                            PRIME_API_KEY     │
+│ --client.headers DICT                                      Extra HTTP        │
+│                                                            headers sent on   │
+│                                                            every request.    │
+│                                                            (default: {})     │
+│ --client.headers-from-env DICT                             Header names      │
+│                                                            mapped to         │
+│                                                            environment       │
+│                                                            variables,        │
+│                                                            resolved when     │
+│                                                            building a        │
+│                                                            client. Set       │
+│                                                            environment       │
+│                                                            values override   │
+│                                                            static headers.   │
+│                                                            (default: {})     │
+│ --client.timeout                                                             │
+│ --client.type {train}                                      default: train    │
+│ --client.renderer |||||||||||||||||||||||||||||||||||None  The               │
+│                                                            `renderers.Render │
+│                                                            erConfig` to use  │
+│                                                            (the same shared  │
+│                                                            type prime-rl     │
+│                                                            configures).      │
+│                                                            `None`            │
+│                                                            auto-resolves     │
+│                                                            from the model —  │
+│                                                            which falls back  │
+│                                                            to the default    │
+│                                                            renderer (no tool │
+│                                                            support) for      │
+│                                                            models not in the │
+│                                                            renderer map, so  │
+│                                                            set it explicitly │
+│                                                            for fine-tunes /  │
+│                                                            tool-using envs.  │
+│                                                            (default: None)   │
+│ --client.renderer-model-name STR|None                      Model the         │
+│                                                            tokenizer/rendere │
+│                                                            r pool is built   │
+│                                                            for. Pin to the   │
+│                                                            base model so a   │
+│                                                            LoRA adapter name │
+│                                                            (served only for  │
+│                                                            sampling) never   │
+│                                                            drives tokenizer  │
+│                                                            loading. Falls    │
+│                                                            back to the       │
+│                                                            per-request model │
+│                                                            when None.        │
+│                                                            (default: None)   │
+│ --client.multiplex INT                                     Rollouts that     │
+│                                                            share one         │
+│                                                            renderer (~75-95  │
+│                                                            MB each): the     │
+│                                                            pool warms one    │
+│                                                            and grows on      │
+│                                                            demand, so N      │
+│                                                            concurrent        │
+│                                                            rollouts hold     │
+│                                                            ~N/multiplex      │
+│                                                            tokenizers. A     │
+│                                                            renderer is only  │
+│                                                            busy for the      │
+│                                                            render itself (ms │
+│                                                            against a         │
+│                                                            multi-second      │
+│                                                            turn), so one     │
+│                                                            absorbs many      │
+│                                                            rollouts; lower   │
+│                                                            this when         │
+│                                                            rendering is the  │
+│                                                            slow part (very   │
+│                                                            long prompts,     │
+│                                                            frequent bridge   │
+│                                                            misses).          │
+│                                                            (default: 256)    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ sampling: Typed sampling knobs; provider-specific keys pass through ────────╮
+│ (extra='allow').                                                             │
+│ --sampling.temperature FLOAT|None     default: None                          │
+│ --sampling.top-p FLOAT|None           default: None                          │
+│ --sampling.reasoning-effort STR|None  default: None                          │
+│ --sampling.max-tokens INT|None        default: None                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ select: Which tasks to run (`-n` sets `select.limit`, `-s` sets ────────────╮
+│ `select.shuffle`).                                                           │
+│ -s, --select.shuffle {True,False}  Shuffle the kept tasks under `seed`       │
+│                                    (`-s`). Needs a finite stream: an         │
+│                                    infinite taskset must be bounded by       │
+│                                    closed `include.idx` ranges first.        │
+│                                    (default: False)                          │
+│ --select.seed INT                  Seed for `shuffle`, fixed so runs select  │
+│                                    the same tasks. (default: 0)              │
+│ --select.skip INT                  Drop this many tasks after the shuffle.   │
+│                                    (default: 0)                              │
+│ -n, --select.limit INT|None        Take at most this many tasks after `skip` │
+│                                    (`-n`; None = all). (default: None)       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ select.include: Keep only the tasks this names. Empty keeps all. ───────────╮
+│ --select.include.idx [INT|STR [...]]  Positions in the taskset's `load()`    │
+│                                       stream (`TaskData.idx`): ints and      │
+│                                       Python slices `start:stop:step`, each  │
+│                                       part optional (`"100:"`, `":50"`,      │
+│                                       `"::2"`). Negative positions are not   │
+│                                       supported. A comma-separated string    │
+│                                       also works (`"0:10,17"`). (default:    │
+│                                       [])                                    │
+│ --select.include.ids [STR [...]]      `TaskData.id` values. (default: [])    │
+│ --select.include.keys [STR [...]]     `Task.key` values, as recorded on each │
+│                                       trace (`task.key`). (default: [])      │
+│ --select.include.names [STR [...]]    `TaskData.name` values. (default: [])  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ select.include.files: Files whose lines extend the lists above, for ────────╮
+│ selections too long to write inline (`files.ids = "ids.txt"`). Validation    │
+│ reads them into the lists and resets `files`.                                │
+│ --select.include.files.idx PATH|None    default: None                        │
+│ --select.include.files.ids PATH|None    default: None                        │
+│ --select.include.files.keys PATH|None   default: None                        │
+│ --select.include.files.names PATH|None  default: None                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ select.exclude: Drop the tasks this names. ─────────────────────────────────╮
+│ --select.exclude.idx [INT|STR [...]]  Positions in the taskset's `load()`    │
+│                                       stream (`TaskData.idx`): ints and      │
+│                                       Python slices `start:stop:step`, each  │
+│                                       part optional (`"100:"`, `":50"`,      │
+│                                       `"::2"`). Negative positions are not   │
+│                                       supported. A comma-separated string    │
+│                                       also works (`"0:10,17"`). (default:    │
+│                                       [])                                    │
+│ --select.exclude.ids [STR [...]]      `TaskData.id` values. (default: [])    │
+│ --select.exclude.keys [STR [...]]     `Task.key` values, as recorded on each │
+│                                       trace (`task.key`). (default: [])      │
+│ --select.exclude.names [STR [...]]    `TaskData.name` values. (default: [])  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ select.exclude.files: Files whose lines extend the lists above, for ────────╮
+│ selections too long to write inline (`files.ids = "ids.txt"`). Validation    │
+│ reads them into the lists and resets `files`.                                │
+│ --select.exclude.files.idx PATH|None    default: None                        │
+│ --select.exclude.files.ids PATH|None    default: None                        │
+│ --select.exclude.files.keys PATH|None   default: None                        │
+│ --select.exclude.files.names PATH|None  default: None                        │
+╰──────────────────────────────────────────────────────────────────────────────╯

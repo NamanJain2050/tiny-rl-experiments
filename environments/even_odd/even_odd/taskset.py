@@ -3,13 +3,13 @@ import random
 import verifiers.v1 as vf
 
 SYSTEM = (
-    "Reply with exactly one word: EVEN or ODD."
+    "Reply with exactly one word, EVEN or ODD, with no punctuation."
 )
 
 def score_reply(reply: str, answer: str) -> float:
-	if reply.strip().upper() == answer:
-		return 1.0
-	return 0.0
+    if reply.strip().upper() == answer:
+        return 1.0
+    return 0.0
 
 class EvenOddData(vf.TaskData):
     answer: str
@@ -27,7 +27,7 @@ class EvenOddTask(vf.Task[EvenOddData]):
         return score_reply(trace.last_reply or "", self.data.answer)
 
     async def validate(self, runtime: vf.Runtime) -> bool:
-    	# Gold check: a perfect reply must get full marks.
+        # Gold check: a perfect reply must get full marks.
         # A perfect model would reply with just the answer word, e.g. "EVEN".
         perfect_reply = self.data.answer
         return score_reply(perfect_reply, self.data.answer) == 1.0
@@ -42,13 +42,23 @@ class EvenOddTaskset(vf.Taskset[EvenOddTask, EvenOddConfig]):
         
         tasks = []
         rng = random.Random(self.config.seed)
-        for _ in range(self.config.num_tasks):
-            x = rng.randint(1, 1000)
+        for _ in range(self.config.num_tasks // 2):
+            x = rng.randint(1, 500) * 2
             pmpt = f"Is {x} even or odd?"
-            ans = "EVEN" if x % 2 == 0 else "ODD"
+            ans = "EVEN"
 
             data = EvenOddData(prompt=pmpt, system_prompt=SYSTEM, answer=ans)
             task = EvenOddTask(data, self.config.task)
             tasks.append(task)
 
+        for _ in range(self.config.num_tasks // 2):
+            x = rng.randint(1, 500) * 2 - 1
+            pmpt = f"Is {x} even or odd?"
+            ans = "ODD"
+
+            data = EvenOddData(prompt=pmpt, system_prompt=SYSTEM, answer=ans)
+            task = EvenOddTask(data, self.config.task)
+            tasks.append(task)
+
+        rng.shuffle(tasks)
         return tasks
