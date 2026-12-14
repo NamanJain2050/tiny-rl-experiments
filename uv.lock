@@ -605,6 +605,12 @@ wheels = [
 name = "even-odd"
 version = "0.1.0"
 source = { editable = "environments/even_odd" }
+dependencies = [
+    { name = "verifiers" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "verifiers", specifier = ">=0.5.0" }]
 
 [[package]]
 name = "filelock"

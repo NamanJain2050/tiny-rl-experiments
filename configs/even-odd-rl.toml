@@ -1,0 +1,50 @@
+mode = "rl"            # an RL run (not SFT)
+max_steps = 20         # 20 training steps: a small first run
+seq_len = 512          # max tokens per sample; prompt (~40) + reply fits easily
+
+[model]
+name = "Qwen/Qwen3.5-0.8B"   # the full model on Hugging Face, not Ollama's compressed copy
+
+[deployment]
+num_train_gpus = 1     # one GPU updates the weights
+num_infer_gpus = 1     # one GPU generates the attempts
+
+[inference]            # starts the server that generates attempts (empty = defaults)
+
+[orchestrator]
+batch_size = 128       # attempts used per training step
+
+[orchestrator.renderer]
+name = "qwen3.5"
+enable_thinking = false        # thinking off
+
+[orchestrator.train]
+group_size = 8         # attempts per task that GRPO compares → 16 tasks per step
+
+[orchestrator.train.sampling]
+max_completion_tokens = 8      # EVEN/ODD is 1–2 tokens; if thinking slipped back on, it'd be cut off and show up as 0s
+
+[[orchestrator.train.source]]
+name = "even-odd-train"
+env.taskset.id = "raqlaylabs/even-odd@0.1.0"   # your Hub taskset, pinned to the version you pushed
+env.taskset.seed = 1                           # different numbers from the baseline set (see below)
+env.agent.harness.id = "null"                  # no tools, as in your local runs
+env.agent.runtime.type = "subprocess"
+
+[orchestrator.eval]
+interval = 5           # measure every 5 steps
+
+[orchestrator.eval.sampling]
+max_completion_tokens = 8
+
+[[orchestrator.eval.source]]
+name = "even-odd-eval"
+env.taskset.id = "raqlaylabs/even-odd@0.1.0"
+env.taskset.seed = 0   # the same 100 tasks as your 0.58 / 0.54 baseline
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"
+
+[trainer.optim]
+lr = 3e-6              # learning rate; copied from prime-rl's tiny reverse-text example, a guess to tune later
+
+[ckpt]                 # save the trained model at the end

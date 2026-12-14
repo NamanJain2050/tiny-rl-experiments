@@ -42,8 +42,9 @@ class EvenOddTaskset(vf.Taskset[EvenOddTask, EvenOddConfig]):
         
         tasks = []
         rng = random.Random(self.config.seed)
-        for _ in range(self.config.num_tasks // 2):
-            x = rng.randint(1, 500) * 2
+        half = self.config.num_tasks // 2
+        for _k in rng.sample(range(1, 501), half):
+            x = _k * 2
             pmpt = f"Is {x} even or odd?"
             ans = "EVEN"
 
@@ -51,8 +52,8 @@ class EvenOddTaskset(vf.Taskset[EvenOddTask, EvenOddConfig]):
             task = EvenOddTask(data, self.config.task)
             tasks.append(task)
 
-        for _ in range(self.config.num_tasks // 2):
-            x = rng.randint(1, 500) * 2 - 1
+        for _k in rng.sample(range(1, 501), half):
+            x = _k * 2 - 1
             pmpt = f"Is {x} even or odd?"
             ans = "ODD"
 
