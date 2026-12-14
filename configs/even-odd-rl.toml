@@ -26,7 +26,7 @@ max_completion_tokens = 8      # EVEN/ODD is 1–2 tokens; if thinking slipped b
 
 [[orchestrator.train.source]]
 name = "even-odd-train"
-env.taskset.id = "raqlaylabs/even-odd@0.1.0"   # your Hub taskset, pinned to the version you pushed
+env.taskset.id = "raqlaylabs/even-odd@0.1.1"   # your Hub taskset, pinned to the version you pushed
 env.taskset.seed = 1                           # different numbers from the baseline set (see below)
 env.agent.harness.id = "null"                  # no tools, as in your local runs
 env.agent.runtime.type = "subprocess"
@@ -39,7 +39,7 @@ max_completion_tokens = 8
 
 [[orchestrator.eval.source]]
 name = "even-odd-eval"
-env.taskset.id = "raqlaylabs/even-odd@0.1.0"
+env.taskset.id = "raqlaylabs/even-odd@0.1.1"
 env.taskset.seed = 0   # the same 100 tasks as your 0.58 / 0.54 baseline
 env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"

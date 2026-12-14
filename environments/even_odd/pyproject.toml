@@ -1,6 +1,6 @@
 [project]
 name = "even-odd"
-version = "0.1.0"
+version = "0.1.1"
 description = "even-odd: say whether a number is even or odd (single-turn, exact-match reward)."
 requires-python = ">=3.11"
 dependencies = ["verifiers>=0.5.0"]
