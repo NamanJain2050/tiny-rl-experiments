@@ -1,0 +1,53 @@
+mode = "rl"
+max_steps = 10                 # same as experiment 1
+seq_len = 2560                 # CHANGED (was 512): prompt ~41 + up to 2048 reply tokens
+
+[model]
+name = "Qwen/Qwen3.5-0.8B"
+
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[inference]
+
+[orchestrator]
+batch_size = 128               # 16 tasks x 8 attempts per step
+
+[orchestrator.renderer]
+name = "qwen3.5"
+enable_thinking = true         # CHANGED: the experiment
+
+[orchestrator.train]
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 2048   # CHANGED (was 8): thinking + answer; cut off = scores 0
+
+[[orchestrator.train.source]]
+name = "even-odd-train"
+env.taskset.id = "raqlaylabs/even-odd@0.1.1"
+env.taskset.seed = 1
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"
+
+[orchestrator.eval]
+interval = 5
+
+[orchestrator.eval.sampling]
+max_completion_tokens = 2048   # CHANGED (was 8): same cap as training
+temperature = 1.0
+top_p = 1.0
+chat_template_kwargs = { enable_thinking = true }   # NEW: make the test think too
+
+[[orchestrator.eval.source]]
+name = "even-odd-eval"
+env.taskset.id = "raqlaylabs/even-odd@0.1.1"
+env.taskset.seed = 0
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"
+
+[trainer.optim]
+lr = 1e-6                      # same as experiment 1
+
+[ckpt]
