@@ -1,5 +1,5 @@
 mode = "rl"            # an RL run (not SFT)
-max_steps = 20         # 20 training steps: a small first run
+max_steps = 10         # 10 training steps: a small first run
 seq_len = 512          # max tokens per sample; prompt (~40) + reply fits easily
 
 [model]
@@ -36,6 +36,8 @@ interval = 5           # measure every 5 steps
 
 [orchestrator.eval.sampling]
 max_completion_tokens = 8
+temperature = 1.0              # same as training
+top_p = 1.0                    # same as training
 
 [[orchestrator.eval.source]]
 name = "even-odd-eval"
@@ -45,6 +47,6 @@ env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"
 
 [trainer.optim]
-lr = 3e-6              # learning rate; copied from prime-rl's tiny reverse-text example, a guess to tune later
+lr = 1e-6              # learning rate;
 
 [ckpt]                 # save the trained model at the end
