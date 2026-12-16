@@ -12,7 +12,8 @@ Writes to outputs/run-<run-id>/:
     logs-<part>.txt     orchestrator / trainer / inference logs (prime train logs --all)
     summaries.jsonl     one summary per trace  (prime traces list, every page)
     raw/<trace-id>.json the full stored trace  (prime traces get --raw)
-    traces.jsonl        one compact line per trace: step, number, answer, reply, reward, confidence
+    traces.jsonl        one compact line per trace: step, model version, number, answer, reply,
+                        reward, confidence
 """
 
 import json
@@ -97,6 +98,9 @@ def compact(doc):
     data = (doc.get("task") or {}).get("data") or {}
     reply_node = next((n for n in reversed(doc.get("nodes") or []) if n.get("sampled")), {})
     logprobs = reply_node.get("logprobs") or []
+    # Which version of the model wrote this reply (0 = before training). The model can be
+    # updated while a reply is being written, so keep the first and last version.
+    versions = [int(v["version"]) for v in reply_node.get("weight_versions") or []]
     call = (doc.get("calls") or [{}])[0]
     timing = doc.get("timing") or {}
     agent = timing.get("agent") or {}
@@ -106,6 +110,10 @@ def compact(doc):
         "trace_id": doc.get("id"),
         "kind": ((doc.get("info") or {}).get("kind")) or work.get("type"),
         "step": work.get("step"),
+        # Training replies only. Test replies don't record a version, so use "step" for those.
+        "model_version": min(versions) if versions else None,
+        "model_version_end": max(versions) if versions else None,
+        # Don't group by these two: a reply labelled 0 can come from a later version of the model.
         "policy_start": policy.get("start"),
         "policy_end": policy.get("end"),
         "task_idx": data.get("idx"),
