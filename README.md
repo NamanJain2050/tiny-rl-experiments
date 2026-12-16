@@ -25,7 +25,7 @@ Two earlier runs with thinking switched off collapsed into answering EVEN to eve
 
 | Path | What it is |
 | --- | --- |
-| `environments/even_odd` | The taskset: creates the questions and scores the replies. Also on the Environments Hub as `namanjain2050/even-odd` |
+| `environments/tiny_even_odd` | The taskset: creates the questions and scores the replies. Also on the Environments Hub as `namanjain2050/tiny-even-odd` |
 | `configs/even-odd-rl-thinking.toml` | Thinking on. The run that worked (run 5 in the write-up) |
 | `configs/even-odd-rl.toml` | Thinking off. The run that collapsed (run 4 in the write-up) |
 | `scripts/fetch_run.py` | Downloads a training run's metrics and every reply, for analysis |
@@ -39,7 +39,7 @@ Install it, then check the scorer. No model is involved yet:
 
 ```bash
 uv sync
-uv run vf-validate even-odd -n 100 --runtime.type subprocess
+uv run vf-validate tiny-even-odd -n 100 --runtime.type subprocess
 ```
 
 Test a model on your own machine with [Ollama](https://ollama.com). With thinking on, this took more than 40 minutes on a MacBook Air. The API key can be any value:
@@ -48,7 +48,7 @@ Test a model on your own machine with [Ollama](https://ollama.com). With thinkin
 ollama pull qwen3.5:0.8b
 export OLLAMA_API_KEY=ollama
 
-uv run vf-run even-odd -m qwen3.5:0.8b -n 100 \
+uv run vf-run tiny-even-odd -m qwen3.5:0.8b -n 100 \
   --client.base-url http://localhost:11434/v1 --client.api-key-var OLLAMA_API_KEY \
   --env.agent.harness.id null --env.agent.runtime.type subprocess \
   --sampling.temperature 1.0 --sampling.top-p 1.0 --sampling.max-tokens 2048
@@ -68,4 +68,4 @@ I found no spending cap in the CLI. In a second terminal, start a timer that sto
 sleep 2700 && prime train stop <run-id> -f
 ```
 
-I trained on an earlier private upload of the same taskset code. The configs here point to the public copy so that you can run them.
+I trained on an earlier private upload of the same taskset code, named `even-odd`. The configs here point to the public copy so that you can run them.

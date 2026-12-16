@@ -1,7 +1,7 @@
 [project]
-name = "even-odd"
+name = "tiny-even-odd"
 version = "0.1.1"
-description = "even-odd: say whether a number is even or odd (single-turn, exact-match reward)."
+description = "tiny-even-odd: say whether a number is even or odd (single-turn, exact-match reward)."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["verifiers>=0.5.0"]
@@ -11,4 +11,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["even_odd"]
+packages = ["tiny_even_odd"]

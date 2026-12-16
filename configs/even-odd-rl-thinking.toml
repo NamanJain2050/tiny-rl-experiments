@@ -26,7 +26,7 @@ max_completion_tokens = 2048   # CHANGED (was 8): thinking + answer; cut off = s
 
 [[orchestrator.train.source]]
 name = "even-odd-train"
-env.taskset.id = "namanjain2050/even-odd@0.1.1"
+env.taskset.id = "namanjain2050/tiny-even-odd@0.1.1"
 env.taskset.seed = 1
 env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"
@@ -42,7 +42,7 @@ chat_template_kwargs = { enable_thinking = true }   # NEW: make the test think t
 
 [[orchestrator.eval.source]]
 name = "even-odd-eval"
-env.taskset.id = "namanjain2050/even-odd@0.1.1"
+env.taskset.id = "namanjain2050/tiny-even-odd@0.1.1"
 env.taskset.seed = 0
 env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"

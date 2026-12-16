@@ -1,4 +1,4 @@
-# even-odd
+# tiny-even-odd
 
 Asks a model whether a number is even or odd, and gives full marks only for the exact word.
 
