@@ -26,9 +26,9 @@ max_completion_tokens = 8      # EVEN/ODD is 1–2 tokens; if thinking slipped b
 
 [[orchestrator.train.source]]
 name = "even-odd-train"
-env.taskset.id = "raqlaylabs/even-odd@0.1.1"   # your Hub taskset, pinned to the version you pushed
-env.taskset.seed = 1                           # different numbers from the baseline set (see below)
-env.agent.harness.id = "null"                  # no tools, as in your local runs
+env.taskset.id = "namanjain2050/even-odd@0.1.1"   # the Hub taskset, pinned to one version
+env.taskset.seed = 1                           # different numbers from the test set below
+env.agent.harness.id = "null"                  # no tools
 env.agent.runtime.type = "subprocess"
 
 [orchestrator.eval]
@@ -41,12 +41,12 @@ top_p = 1.0                    # same as training
 
 [[orchestrator.eval.source]]
 name = "even-odd-eval"
-env.taskset.id = "raqlaylabs/even-odd@0.1.1"
-env.taskset.seed = 0   # the same 100 tasks as your 0.58 / 0.54 baseline
+env.taskset.id = "namanjain2050/even-odd@0.1.1"
+env.taskset.seed = 0   # the same 100 test questions every time
 env.agent.harness.id = "null"
 env.agent.runtime.type = "subprocess"
 
 [trainer.optim]
-lr = 1e-6              # learning rate;
+lr = 1e-6              # learning rate
 
 [ckpt]                 # save the trained model at the end

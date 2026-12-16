@@ -603,7 +603,7 @@ wheels = [
 
 [[package]]
 name = "even-odd"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "environments/even_odd" }
 dependencies = [
     { name = "verifiers" },
