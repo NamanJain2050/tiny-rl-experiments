@@ -10,6 +10,7 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "expense",
     "lab",
     "tiny-even-odd",
 ]
@@ -602,6 +603,17 @@ wheels = [
 ]
 
 [[package]]
+name = "expense"
+version = "0.1.0"
+source = { editable = "environments/expense" }
+dependencies = [
+    { name = "verifiers" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "verifiers", specifier = ">=0.5.0" }]
+
+[[package]]
 name = "filelock"
 version = "4.3.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1050,6 +1062,7 @@ name = "lab"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "expense" },
     { name = "tiny-even-odd" },
     { name = "verifiers" },
 ]
@@ -1061,6 +1074,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "expense", editable = "environments/expense" },
     { name = "tiny-even-odd", editable = "environments/tiny_even_odd" },
     { name = "verifiers", specifier = ">=0.5.0" },
 ]

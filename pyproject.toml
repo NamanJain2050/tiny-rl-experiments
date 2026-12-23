@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "expense",
     "tiny-even-odd",
     "verifiers>=0.5.0",
 ]
@@ -22,10 +23,12 @@ build-backend = "uv_build"
 [tool.uv.workspace]
 members = [
     "environments/tiny_even_odd",
+    "environments/expense",
 ]
 
 [tool.uv.sources]
 tiny-even-odd = { workspace = true, editable = true }
+expense = { workspace = true, editable = true }
 
 [dependency-groups]
 dev = [

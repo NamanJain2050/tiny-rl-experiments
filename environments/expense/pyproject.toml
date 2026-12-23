@@ -1,0 +1,13 @@
+[project]
+name = "expense"
+version = "0.1.0"
+description = "expense: check an expense claim against a 10-rule policy and list every broken rule (single-turn, exact-match reward)."
+requires-python = ">=3.11"
+dependencies = ["verifiers>=0.5.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["expense"]
