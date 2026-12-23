@@ -1,0 +1,41 @@
+run_id,rule,compared_within,broken_named,broken_total,fine_named,fine_total
+d008b704,R1,all claims,14,30,53,170
+d008b704,R2,all claims,14,35,70,165
+d008b704,R3,meal,13,20,18,24
+d008b704,R4,hotel,6,9,10,13
+d008b704,R5,flight,12,13,14,19
+d008b704,R6,taxi,8,11,3,8
+d008b704,R7,all claims,14,33,45,167
+d008b704,R8,team event,23,24,14,19
+d008b704,R9,item,17,24,8,16
+d008b704,R10,all claims,14,26,103,174
+13b5a98f,R1,all claims,0,0,0,2
+13b5a98f,R2,all claims,0,0,0,2
+13b5a98f,R3,meal,0,0,0,0
+13b5a98f,R4,hotel,0,0,0,0
+13b5a98f,R5,flight,0,0,0,0
+13b5a98f,R6,taxi,0,0,0,0
+13b5a98f,R7,all claims,0,0,0,2
+13b5a98f,R8,team event,0,0,0,1
+13b5a98f,R9,item,1,1,0,0
+13b5a98f,R10,all claims,0,0,0,2
+36b47d92,R1,all claims,15,30,49,170
+36b47d92,R2,all claims,18,35,78,165
+36b47d92,R3,meal,17,20,21,24
+36b47d92,R4,hotel,7,9,11,13
+36b47d92,R5,flight,13,13,18,19
+36b47d92,R6,taxi,8,11,4,8
+36b47d92,R7,all claims,17,33,17,167
+36b47d92,R8,team event,24,24,15,19
+36b47d92,R9,item,17,24,5,16
+36b47d92,R10,all claims,15,26,76,174
+ad1849ac,R1,all claims,10,48,79,352
+ad1849ac,R2,all claims,20,24,180,376
+ad1849ac,R3,meal,51,56,38,48
+ad1849ac,R4,hotel,0,0,51,56
+ad1849ac,R5,flight,21,24,41,48
+ad1849ac,R6,taxi,20,24,29,32
+ad1849ac,R7,all claims,13,24,16,376
+ad1849ac,R8,team event,39,40,44,48
+ad1849ac,R9,item,0,0,4,24
+ad1849ac,R10,all claims,0,0,134,400
