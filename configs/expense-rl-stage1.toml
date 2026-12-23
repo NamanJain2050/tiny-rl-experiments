@@ -1,0 +1,68 @@
+# Expense approval, stage 1: claims that break no rule or one rule.
+# Copied from even-odd-rl-thinking.toml, the config that worked. Changes are marked CHANGED.
+mode = "rl"
+max_steps = 20                 # CHANGED (was 10): 20 steps x 16 claims
+seq_len = 2048                 # CHANGED: prompt (instructions + claim) + up to 800 reply tokens
+
+[model]
+name = "Qwen/Qwen3.5-2B"       # CHANGED (was 0.8B)
+
+[deployment]
+num_train_gpus = 1
+num_infer_gpus = 1
+
+[inference]
+
+[orchestrator]
+batch_size = 128               # 16 claims x 8 attempts per step
+
+[orchestrator.renderer]
+name = "qwen3.5"
+enable_thinking = false        # CHANGED: thinking off, as in the baseline
+
+[orchestrator.train]
+group_size = 8
+
+[orchestrator.train.sampling]
+max_completion_tokens = 800    # CHANGED: same limit as the baseline
+temperature = 1.0
+top_p = 1.0
+
+[[orchestrator.train.source]]
+name = "expense-train"
+env.taskset.id = "namanjain2050/expense@0.1.0"
+env.taskset.split = "train"
+env.taskset.stage = 1
+env.taskset.num_tasks = 1000
+env.taskset.seed = 1
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"
+
+[orchestrator.eval]
+interval = 10                  # the 200 test claims at steps 0, 10 and 20
+
+[orchestrator.eval.sampling]
+max_completion_tokens = 800
+top_p = 1.0
+chat_template_kwargs = { enable_thinking = false }
+
+[[orchestrator.eval.source]]
+name = "expense-test-t1"       # same settings as training
+env.taskset.id = "namanjain2050/expense@0.1.0"
+env.taskset.split = "test"
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"
+sampling.temperature = 1.0
+
+[[orchestrator.eval.source]]
+name = "expense-test-t0"       # NEW: the same claims with the randomness removed
+env.taskset.id = "namanjain2050/expense@0.1.0"
+env.taskset.split = "test"
+env.agent.harness.id = "null"
+env.agent.runtime.type = "subprocess"
+sampling.temperature = 0.0
+
+[trainer.optim]
+lr = 1e-6                      # same as even-odd; also Prime's own setting for this model
+
+[ckpt]
