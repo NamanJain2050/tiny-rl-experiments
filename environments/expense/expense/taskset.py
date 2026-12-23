@@ -4,11 +4,14 @@ import re
 import verifiers.v1 as vf
 
 from expense.generate import ALL_RULES, TRAIN_RULES, make_dataset
-from expense.policy import SYSTEM
+from expense.policy import EXAMPLES, SYSTEM
 
-# The whole reply must be one line of this shape: "RULES: NONE" or "RULES: R1, R3".
-# (The model's thinking arrives in a separate field, so it is not part of the reply.)
+# The model checks each rule first, one line per rule. Only its last line is the answer,
+# and it must have this shape: "RULES: NONE" or "RULES: R1, R3".
 ANSWER_LINE = re.compile(r"RULES: *(NONE|R\d+(?: *, *R\d+)*)", re.IGNORECASE)
+
+# One check, such as "R3: 16,160 / 9 = 1,796, over 1,500, BROKEN". Used for metrics only.
+CHECK_LINE = re.compile(r"\W*(R\d+)\b.*\b(OK|BROKEN)\W*", re.IGNORECASE)
 
 # Share of claims by how many rules they break (3 means "3 or more").
 STAGE_MIX = {
@@ -23,8 +26,13 @@ TEST_SIZE, TEST_SEED = 200, 0
 
 
 def parse_rules(reply: str) -> set[str] | None:
-    """The rules named in the reply, or None if the format is wrong."""
-    match = ANSWER_LINE.fullmatch(reply.strip())
+    """The rules named in the last line, or None if the format is wrong."""
+    lines = [line.strip() for line in reply.strip().splitlines()]
+    answers = [line for line in lines if line.upper().startswith("RULES:")]
+    # exactly one answer, and nothing after it
+    if len(answers) != 1 or lines[-1] != answers[0]:
+        return None
+    match = ANSWER_LINE.fullmatch(answers[0])
     if match is None:
         return None
     answer = match.group(1).upper()
@@ -34,13 +42,25 @@ def parse_rules(reply: str) -> set[str] | None:
     return rules if rules <= set(ALL_RULES) else None
 
 
+def parse_checks(reply: str) -> dict[str, bool]:
+    """What the model decided for each rule it checked: True means it said BROKEN."""
+    matches = [CHECK_LINE.fullmatch(line.strip()) for line in reply.splitlines()]
+    return {m.group(1).upper(): m.group(2).upper() == "BROKEN" for m in matches if m}
+
+
 def score_reply(reply: str, rules: list[str]) -> float:
-    """1 if the reply names exactly the broken rules, in any order. Otherwise 0."""
+    """1 if the last line names exactly the broken rules, in any order. Otherwise 0."""
     return 1.0 if parse_rules(reply) == set(rules) else 0.0
 
 
 def answer_line(rules: list[str]) -> str:
     return "RULES: " + (", ".join(rules) or "NONE")
+
+
+def full_reply(rules: list[str]) -> str:
+    """A perfect reply: a line for each rule, then the answer."""
+    checks = [f"{rule}: {'BROKEN' if rule in rules else 'OK'}" for rule in ALL_RULES]
+    return "\n".join([*checks, answer_line(rules)])
 
 
 class ExpenseData(vf.TaskData):
@@ -70,16 +90,31 @@ class ExpenseTask(vf.Task[ExpenseData]):
         found = parse_rules(trace.last_reply or "")
         return float(found is not None and bool(found) == bool(self.data.rules))
 
+    @vf.metric
+    async def all_checked(self, trace: vf.Trace) -> float:
+        """Did it write a check for all 10 rules?"""
+        return float(set(parse_checks(trace.last_reply or "")) == set(ALL_RULES))
+
+    @vf.metric
+    async def answer_matches_checks(self, trace: vf.Trace) -> float:
+        """Does the answer list exactly the rules it marked BROKEN?"""
+        reply = trace.last_reply or ""
+        checks = parse_checks(reply)
+        return float(bool(checks) and parse_rules(reply) == {rule for rule, broken in checks.items() if broken})
+
     async def validate(self, runtime: vf.Runtime) -> bool:
         """A perfect reply scores 1. Replies that only look right score 0."""
         rules = self.data.rules
+        good = full_reply(rules)
         wrong = [
             answer_line([] if rules else ["R1"]),  # the opposite decision
             answer_line(ALL_RULES),  # name everything
-            answer_line(rules) + ".",  # a full stop breaks the format
-            answer_line(rules) + "\nHope that helps",  # anything extra breaks the format
+            good + ".",  # a full stop breaks the format
+            good + "\nHope that helps",  # so does anything after the answer
+            good.rsplit("\n", 1)[0],  # right checks but no answer
+            good + "\n" + answer_line(["R1"]),  # two answers
         ]
-        return score_reply(answer_line(rules), rules) == 1.0 and not any(score_reply(w, rules) for w in wrong)
+        return score_reply(good, rules) == 1.0 and not any(score_reply(w, rules) for w in wrong)
 
 
 class ExpenseConfig(vf.TasksetConfig):
@@ -119,7 +154,10 @@ def build_train(stage: int, total: int, seed: int) -> list[dict]:
     if seed == TEST_SEED:
         raise ValueError(f"seed {TEST_SEED} is kept for the test")
     rows = make_dataset(
-        seed, counts_for(STAGE_MIX[stage], total), TRAIN_RULES, exclude={row["text"] for row in build_test()}
+        seed,
+        counts_for(STAGE_MIX[stage], total),
+        TRAIN_RULES,
+        exclude={row["text"] for row in build_test()} | {claim for claim, _ in EXAMPLES},
     )
     return [{**row, "group": GROUPS.get(len(row["rules"]), "three_plus")} for row in rows]
 

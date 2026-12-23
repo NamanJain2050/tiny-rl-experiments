@@ -5,12 +5,14 @@
 Reads   outputs/<run>/traces.jsonl   (never changes them)
 Writes  results/runs.csv             one row per local run
         results/rules.csv            expense runs: how often each rule was named
+        results/instructions/*.txt   the instructions each run used
 
 Every number is recounted from the saved replies each time.
 Prime training runs (outputs/run-*) are not covered; scripts/fetch_run.py handles those.
 """
 
 import csv
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -35,6 +37,14 @@ def expense_type(prompt):
     return "item"
 
 
+def answer_part(reply, instructions):
+    """The part of the reply that is the answer: all of it, or the last line if working was asked for."""
+    if "BROKEN" not in instructions:
+        return reply
+    last = reply.splitlines()[-1].strip() if reply else ""
+    return last if last.upper().startswith("RULES:") else ""
+
+
 def read_run(folder):
     """One dict per attempt."""
     attempts = []
@@ -45,12 +55,16 @@ def read_run(folder):
             continue
         data = trace["task"]["data"]
         call = (trace.get("calls") or [{}])[0]
+        instructions = data.get("system_prompt") or ""
+        reply = (trace.get("last_reply") or "").strip()
         attempts.append({
+            "instructions": instructions,
+            "answer": answer_part(reply, instructions),
             "task": data.get("idx"),
             "prompt": data.get("prompt") or "",
             "group": data.get("group"),
             "rules": set(data.get("rules") or []),
-            "reply": (trace.get("last_reply") or "").strip(),
+            "reply": reply,
             "score": sum(r["score"] for r in (trace.get("rewards") or {}).values()),
             "metrics": trace.get("metrics") or {},
             "cut_off": call.get("finish_reason") == "length",
@@ -66,13 +80,18 @@ def right_by_topic_alone(attempts):
     """
     by_type = defaultdict(list)
     for a in attempts:
-        match = ANSWER_LINE.fullmatch(a["reply"])
+        match = ANSWER_LINE.fullmatch(a["answer"])
         answer = frozenset(re.findall(r"R\d+", match[1].upper())) if match else None
         by_type[expense_type(a["prompt"])].append((frozenset(a["rules"]), answer))
     total = 0
     for pairs in by_type.values():
         total += sum(true == answer for true, _ in pairs for _, answer in pairs) / len(pairs)
     return total
+
+
+def instructions_id(text):
+    """A short name for the exact wording, so runs with different instructions are never mixed up."""
+    return hashlib.sha256(text.encode()).hexdigest()[:6] if text else ""
 
 
 def summarise(folder, config, attempts):
@@ -100,6 +119,7 @@ def summarise(folder, config, attempts):
         "thinking": "off" if sampling.get("reasoning_effort") == "none" else "default",
         "max_tokens": sampling.get("max_tokens") or "",
         "temperature": "" if sampling.get("temperature") is None else sampling["temperature"],
+        "instructions": instructions_id(attempts[0]["instructions"]),
         "split": split,
         "stage": taskset.get("stage", "") if split == "train" else "",
         "status": status,
@@ -115,7 +135,10 @@ def summarise(folder, config, attempts):
     if is_expense:
         row["format_ok"] = int(sum(a["metrics"].get("format_ok", 0) for a in attempts))
         row["decision_ok"] = int(sum(a["metrics"].get("decision_ok", 0) for a in attempts))
-        row["said_none"] = sum(a["reply"].upper().replace(" ", "") == "RULES:NONE" for a in attempts)
+        row["said_none"] = sum(a["answer"].upper().replace(" ", "") == "RULES:NONE" for a in attempts)
+        for name in ("all_checked", "answer_matches_checks"):
+            if name in attempts[0]["metrics"]:
+                row[name] = int(sum(a["metrics"].get(name, 0) for a in attempts))
         row["right_by_topic_alone"] = round(right_by_topic_alone(attempts), 1)
         for g in GROUPS:
             group = [a for a in attempts if a["group"] == g]
@@ -128,8 +151,8 @@ def rule_rows(run_id, attempts):
     for i in range(1, 11):
         rule = f"R{i}"
         kind = RULE_TYPE.get(rule)
-        pool = [a for a in attempts if a["reply"] and (kind is None or expense_type(a["prompt"]) == kind)]
-        named = [(rule in a["rules"], rule in re.findall(r"R\d+", a["reply"].upper())) for a in pool]
+        pool = [a for a in attempts if a["answer"] and (kind is None or expense_type(a["prompt"]) == kind)]
+        named = [(rule in a["rules"], rule in re.findall(r"R\d+", a["answer"].upper())) for a in pool]
         broken = [said for is_broken, said in named if is_broken]
         fine = [said for is_broken, said in named if not is_broken]
         yield {
@@ -160,6 +183,10 @@ def main():
             continue
         row = summarise(folder, json.loads(config_file.read_text()), attempts)
         runs.append(row)
+        if row["instructions"]:
+            path = ROOT / "results/instructions" / f"{row['instructions']}.txt"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(attempts[0]["instructions"])
         if row["task"] == "expense" and any(a["reply"] for a in attempts):
             rules.extend(rule_rows(row["run_id"], attempts))
     write(ROOT / "results/runs.csv", runs)

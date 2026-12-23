@@ -1,0 +1,1 @@
+Reply with exactly one word, ODD or EVEN, with no punctuation.

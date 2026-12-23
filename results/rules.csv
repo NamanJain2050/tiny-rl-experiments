@@ -39,3 +39,23 @@ ad1849ac,R7,all claims,13,24,16,376
 ad1849ac,R8,team event,39,40,44,48
 ad1849ac,R9,item,0,0,4,24
 ad1849ac,R10,all claims,0,0,134,400
+5b1c9914,R1,all claims,4,4,4,33
+5b1c9914,R2,all claims,1,2,20,35
+5b1c9914,R3,meal,3,5,2,4
+5b1c9914,R4,hotel,0,0,3,5
+5b1c9914,R5,flight,2,3,1,3
+5b1c9914,R6,taxi,1,3,2,4
+5b1c9914,R7,all claims,0,1,0,36
+5b1c9914,R8,team event,4,5,1,3
+5b1c9914,R9,item,0,0,0,2
+5b1c9914,R10,all claims,0,0,5,37
+d48ce104,R1,all claims,1,3,1,41
+d48ce104,R2,all claims,2,2,1,42
+d48ce104,R3,meal,2,7,2,6
+d48ce104,R4,hotel,0,0,1,6
+d48ce104,R5,flight,0,3,1,6
+d48ce104,R6,taxi,2,2,1,2
+d48ce104,R7,all claims,0,2,0,42
+d48ce104,R8,team event,4,5,2,4
+d48ce104,R9,item,0,0,0,3
+d48ce104,R10,all claims,0,0,2,44

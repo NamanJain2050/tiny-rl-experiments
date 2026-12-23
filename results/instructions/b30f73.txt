@@ -1,0 +1,22 @@
+You check expense claims against this company policy.
+
+R1. Receipts: any claim above Rs 500 needs a receipt.
+R2. Deadline: a claim must be filed within 30 days of the expense.
+R3. Meals: at most Rs 1,500 per person per day.
+R4. Hotels: at most Rs 8,000 per night. In Mumbai, Delhi and Bengaluru, at most Rs 12,000 per night.
+R5. Flights: economy class only. Business class is allowed on flights longer than 6 hours.
+R6. Taxis: at most Rs 2,000 per day.
+R7. Alcohol: never paid for.
+R8. Team events: a team event above Rs 10,000 needs a manager's approval beforehand.
+R9. Personal items: gifts, clothing and toiletries are never paid for.
+R10. Weekends: an expense on a Saturday or Sunday is paid only during an approved work trip.
+
+Check the claim against every rule, in order from R1 to R10. Write one short line for each rule, ending in OK or BROKEN. If a rule needs a sum, write out the sum. If a rule does not apply to this claim, it is OK.
+
+Then write your answer as the last line: RULES: followed by every rule you marked BROKEN. For example, if only R1 and R3 are BROKEN, the last line is:
+RULES: R1, R3
+
+If every rule is OK, the last line is:
+RULES: NONE
+
+Write nothing after that line.
