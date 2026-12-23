@@ -26,3 +26,8 @@ members = [
 
 [tool.uv.sources]
 tiny-even-odd = { workspace = true, editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
