@@ -604,7 +604,7 @@ wheels = [
 
 [[package]]
 name = "expense"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "environments/expense" }
 dependencies = [
     { name = "verifiers" },

@@ -2,11 +2,18 @@
 
 Small reinforcement learning (RL) experiments, built to learn how language models are trained.
 
-The first one trains Qwen3.5-0.8B, a small language model, to answer questions like "Is 865 even or odd?" with exactly one word.
+| | Experiment | What happened |
+| --- | --- | --- |
+| 1 | **Even or odd** (Qwen3.5-0.8B) | Right answers went from 38% to 94%. RL taught the model to finish its reasoning, not a new skill |
+| 2 | **Expense claims** (Qwen3.5-2B) | Right answers went from 48.5% to 81.5%. It got better at the rules it practised, and picked up a bad habit on one it didn't |
+
+Ideas for what comes next are in [`FUTURE.md`](FUTURE.md).
+
+## Experiment 1: even or odd
+
+The model answers questions like "Is 865 even or odd?" with exactly one word.
 
 **Write-up:** [My first RL training run](https://www.namanj.me/blog/first-rl-training-run)
-
-## Result
 
 Ten steps of GRPO on Prime Intellect's Hosted Training, tested on the same 100 questions each time:
 
@@ -21,26 +28,52 @@ Training didn't teach the model to tell even from odd. It could mostly do that a
 
 Two earlier runs with thinking switched off collapsed into answering EVEN to every question. The write-up covers why.
 
+## Experiment 2: expense claims
+
+The model reads a 10-rule company policy and one made-up claim, then lists every rule the claim breaks. Two rules, R9 and R10, are never broken in training. They only come up in the test, to see whether the model reads the policy or just learns the rules it practised.
+
+Twenty steps of GRPO on Prime Intellect, tested on the same 200 claims each time:
+
+| | Before training | After 10 steps | After 20 steps |
+| --- | --- | --- | --- |
+| All claims, temperature 1.0 | 48.5% | 58.0% | **81.5%** |
+| All claims, temperature 0 | 71.0% | 76.5% | **86.5%** |
+| Claims that break no hidden rule, temperature 0 | 98 of 150 | 114 of 150 | **134 of 150** |
+| Claims that break a hidden rule, temperature 0 | 44 of 50 | 39 of 50 | **39 of 50** |
+
+After training, the model started making up work trips on some weekend claims. For a claim that says "Not on a work trip", it wrote "Saturday, during an approved work trip, OK". The likely cause is the training data: because no training claim could break the weekend rule, every weekend claim it practised on was during a trip. No second run has tested that. This is one run with one seed.
+
+The run cost $8.01 for about 50 minutes on two H100s.
+
 ## What's here
 
 | Path | What it is |
 | --- | --- |
-| `environments/tiny_even_odd` | The taskset: creates the questions and scores the replies. Also on the Environments Hub as `namanjain2050/tiny-even-odd` |
+| `environments/tiny_even_odd` | Experiment 1's taskset: creates the questions and scores the replies. Also on the Environments Hub as `namanjain2050/tiny-even-odd` |
+| `environments/expense` | Experiment 2's taskset: the policy, the claim generator, the scorer and the tests. Also on the Hub as `namanjain2050/expense` |
+| `configs/expense-rl-stage1.toml` | Experiment 2's training run |
 | `configs/even-odd-rl-thinking.toml` | Thinking on. The run that worked (run 5 in the write-up) |
 | `configs/even-odd-rl.toml` | Thinking off. The run that collapsed (run 4 in the write-up) |
 | `scripts/fetch_run.py` | Downloads a training run's metrics and every reply, for analysis |
+| `scripts/summarise_runs.py`, `scripts/summarise_training.py` | Turn the raw replies into the tables in `results/` |
+| `scripts/make_replies_file.py`, `scripts/check_numbers.py` | Collect the expense replies into two small files, then recount the main numbers from them |
+| `results/` | Scores for every expense run and the local even-odd runs, and the exact instructions each one used |
 | `notes/` | The prompt wording I tested, and a copy of the `vf-run` help text |
 
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer.
 
-Install it, then check the scorer. No model is involved yet:
+Install it, then check the scorers. No model is involved yet:
 
 ```bash
 uv sync
 uv run vf-validate tiny-even-odd -n 100 --runtime.type subprocess
+uv run vf-validate expense -n 200 --runtime.type subprocess
+uv run pytest environments/expense -q
 ```
+
+The rest of this section is for experiment 1. For experiment 2, see [`environments/expense/README.md`](environments/expense/README.md).
 
 Test a model on your own machine with [Ollama](https://ollama.com). With thinking on, this took more than 40 minutes on a MacBook Air. The API key can be any value:
 

@@ -1,7 +1,8 @@
 [project]
 name = "expense"
-version = "0.1.0"
+version = "0.1.1"
 description = "expense: check an expense claim against a 10-rule policy and list every broken rule (single-turn, exact-match reward)."
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["verifiers>=0.5.0"]
 
