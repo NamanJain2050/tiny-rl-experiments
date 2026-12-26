@@ -32,6 +32,8 @@ Two earlier runs with thinking switched off collapsed into answering EVEN to eve
 
 The model reads a 10-rule company policy and one made-up claim, then lists every rule the claim breaks. Two rules, R9 and R10, are never broken in training. They only come up in the test, to see whether the model reads the policy or just learns the rules it practised.
 
+**Write-up:** [I Paid $8 to RL-Train a 2B Model on Expense Claims](https://www.namanj.me/blog/expense-claims-rl)
+
 Twenty steps of GRPO on Prime Intellect, tested on the same 200 claims each time:
 
 | | Before training | After 10 steps | After 20 steps |
